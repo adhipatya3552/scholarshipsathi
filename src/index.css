@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/* GovTech clean theme - light only for readability by first-gen students */
+:root {
+  color-scheme: light;
+}
+
+html {
+  font-family: "Noto Sans", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #f6f7f9;
+  color: #1a2333;
+}
+
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  body { background: #fff; }
+}
+.print-only { display: none; }
