@@ -1,6 +1,6 @@
 # Lambda deployment package — ScholarshipSathi (ProofForge)
 
-Strictly ₹0. No resources are created by anything in this folder.
+Strictly ₹0 (AWS Free Tier).
 
 ## Contents (deployment ZIP layout)
 
@@ -18,31 +18,19 @@ lambda-deployment.zip
 No `node_modules` (zero dependencies — Node.js built-ins only).
 No test fixtures, screenshots, or model backups in the ZIP.
 
-## Build the deployment ZIP (local, reproducible)
+## Build and deploy
 
-```powershell
+Deployed and verified on AWS (nodejs22.x, arm64, ap-south-1). Full, tested steps: [docs/DEPLOY.md](../docs/DEPLOY.md).
+
+```bash
 npm run build
-Remove-Item e2e\tmp\lambda-deployment.zip -ErrorAction SilentlyContinue
-Compress-Archive -Path lambda\handler.mjs,lambda\static.mjs,dist -DestinationPath e2e\tmp\lambda-deployment.zip
-Get-FileHash e2e\tmp\lambda-deployment.zip -Algorithm SHA256
+python scripts/make-lambda-zip.py   # POSIX paths; Compress-Archive on Windows PowerShell 5.1 writes backslashes and breaks Lambda
 ```
 
-Limits: 50 MB direct-upload ZIP, 250 MB unzipped.
+Do **not** set reserved concurrency to 1–2: a page load issues parallel requests and would be throttled.
 
-## Deploy (Phase 2, MANUAL — not executed)
-
-1. Runtime `nodejs22.x` (or current), handler `handler.handler`, memory **128 MB**,
-   timeout **10 s**, ephemeral storage 512 MB, NO VPC, execution role with
-   **CloudWatch Logs write only** (no other permissions needed).
-2. Function URL: AuthType **NONE**, InvokeMode **RESPONSE_STREAM**.
-3. Upload the ZIP (direct upload if ≤ 50 MB, else S3 staging — the latter bills
-   request/storage and breaks strict ₹0 on this account, so re-trim first).
-4. Smoke test: `/` → 200 index.html; one hashed `.js` → immutable cache;
-   `/tesseract/eng.traineddata.gz` → `application/gzip`, **no**
-   `Content-Encoding: gzip`; `/pdf/pdf.worker.min.mjs` → JavaScript;
-   `/no/such/route` → 200 index.html (SPA fallback);
-   `/assets/missing-abc123.js` → 404 (missing assets must NOT fall back).
-5. Set reserved concurrency 1–2 to bound cost during judging traffic.
+Runtime notes verified in production: the real `HttpResponseStream` has no `finished()` method
+(use `stream/promises.finished`), and `end(body)` skips the status/header prelude (use `write(body)` then `end()`).
 
 ## Content-Type contract (must hold in S3 or Lambda alike)
 

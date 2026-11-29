@@ -250,3 +250,12 @@ describe('caste certificate vs declared category', () => {
     expect(warn.some((i) => i.severity === 'error')).toBe(false);
   });
 });
+
+describe('OCR name suggestions', () => {
+  it('suggests the value after a "Label:" and drops label-only lines', async () => {
+    const { suggestNameCandidates } = await import('./ocr');
+    const s = suggestNameCandidates('Student Name: Rohan Verma\nAnnual Family Income: Rs 240000\nCategory: OBC\nCollege: Sample College');
+    expect(s[0]).toBe('Rohan Verma');
+    expect(s.some((x) => /Student Name|Income|Category/.test(x))).toBe(false);
+  });
+});

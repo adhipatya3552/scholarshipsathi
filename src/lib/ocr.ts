@@ -149,7 +149,9 @@ export function suggestNameCandidates(text: string): string[] {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const out: string[] = [];
   for (const l of lines.slice(0, 15)) {
-    const clean = l.replace(/[^A-Za-z\u0900-\u097F .]/g, '').trim();
+    // "Student Name: Rohan Verma" -> suggest only the value, never the field label.
+    const value = l.includes(':') ? l.slice(l.lastIndexOf(':') + 1) : l;
+    const clean = value.replace(/[^A-Za-z\u0900-\u097F .]/g, '').replace(/\s+/g, ' ').trim();
     if (clean.split(/\s+/).length >= 2 && clean.length <= 42 && /[A-Za-z\u0900-\u097F]/.test(clean)) {
       if (!out.includes(clean)) out.push(clean);
       if (out.length >= 3) break;

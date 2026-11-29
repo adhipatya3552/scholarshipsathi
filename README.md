@@ -2,7 +2,7 @@
 
 **Campus to Cloud Hackathon (Techfest IIT Bombay × AWS) · Team Lowkey Sentient**
 
-🔗 **Live app:** https://LIVE_URL_PENDING
+🔗 **Live app:** https://geng5xl6d2cxew3nqxl3yduwpq0ztxkk.lambda-url.ap-south-1.on.aws/
 🎬 **Demo video (< 3 min):** DEMO_VIDEO_URL_PENDING
 📄 [Idea brief](docs/IDEA_BRIEF.md) · [Build summary (AWS services)](docs/BUILD_SUMMARY.md) · [Deployment guide](docs/DEPLOY.md)
 
@@ -43,20 +43,21 @@ always a *review warning*, never a fake "rejection". Every rule cites the offici
 | 🇮🇳 **Built for Indian documents** | Accepts `Rs. 2,40,000/-`, Indian digit grouping, Devanagari numerals, `DD.MM.YYYY` dates. Full Hindi UI and a Hindi print report. |
 | 📚 **Rules with receipts** | 11 rules from the official guideline, NSP FAQ and OTR FAQ, each linked to its source. Honest limits: the institute decides; we never claim eligibility we can't verify. |
 | 📅 **Deadline-aware** | Knows the AY 2026-27 windows (student: 30-11-2026, institute verification: 15-12-2026) and changes its advice once they pass. |
-| ☁️ **Serverless on AWS Free Tier** | AWS Lambda (response streaming) behind Amazon CloudFront in Mumbai, so there are no servers to run, it scales to zero, and the cost is ₹0. See the [build summary](docs/BUILD_SUMMARY.md). |
+| ☁️ **Serverless on AWS Free Tier** | AWS Lambda (Node.js 22, arm64) in Mumbai serves the app through a Function URL with response streaming, so there are no servers to run, it scales to zero, and the cost is ₹0. See the [build summary](docs/BUILD_SUMMARY.md). |
 
 ## Architecture
 
 ```
- Student's phone / laptop                         AWS (Free Tier)
-┌───────────────────────────────┐   HTTPS   ┌──────────────────────────┐     ┌──────────────────────────┐
-│ React app (Hindi/English)     │ ◀──────── │ Amazon CloudFront        │ ──▶ │ AWS Lambda (Node.js 22)  │
-│ • rules engine (validate.ts)  │  static   │ edge cache (India PoPs), │     │ Function URL, response   │
-│ • Tesseract OCR (WASM, local) │  assets   │ HTTPS, security headers  │     │ streaming, serves app    │
-│ • pdf.js text extraction      │  only     └──────────────────────────┘     └──────────────────────────┘
-│ • jsPDF report                │                                                  │
-│ Documents NEVER sent ──✕──▶   │                                        Amazon CloudWatch Logs
-└───────────────────────────────┘                                        (runtime logs only, no PII)
+ Student's phone / laptop                          AWS Free Tier · ap-south-1 (Mumbai)
+┌────────────────────────────────┐   HTTPS    ┌─────────────────────────────────────────┐
+│ React app (Hindi / English)    │ ◀───────── │ AWS Lambda Function URL                 │
+│ • rules engine (validate.ts)   │ app files  │ • Node.js 22 · arm64 (Graviton)         │
+│ • Tesseract OCR (WASM, local)  │ only       │ • response streaming (11 MB OCR models) │
+│ • pdf.js text extraction       │            │ • CSP + security headers on every file  │
+│ • jsPDF report                 │            └───────────────┬─────────────────────────┘
+│ Documents NEVER sent ──✕──▶    │                  IAM role: write logs only
+└────────────────────────────────┘                            ▼
+                                                  Amazon CloudWatch Logs (runtime only, no PII)
 ```
 
 ## Run locally
@@ -71,7 +72,7 @@ node lambda/local-server.mjs --port 4174   # same routing/headers as the Lambda
 ## Tests
 
 ```bash
-npm test               # 29 unit tests: rules engine, parsers, deadline logic
+npm test               # 30 unit tests: rules engine, parsers, deadline logic
 npm run test:static    # static routing / MIME / cache contract
 npm run test:handler   # Lambda handler contract (streaming, HEAD, 404/403/405)
 npx playwright test    # 20 end-to-end browser tests: real OCR, PDF, Hindi, privacy audit

@@ -41,9 +41,9 @@ careful senior checking your form *before* you hit submit.
 
 A tool for students across India must be **free to use, fast on mobile data, always available
 near deadlines, and cost nothing when idle**. That's why we chose serverless:
-- **AWS Lambda** (Node.js 22, response streaming via a Function URL) serves the whole app with zero servers to manage and scales to zero between deadline spikes.
-- **Amazon CloudFront** caches the app and the ~15 MB OCR model files at Indian edge locations, gives HTTPS, and absorbs traffic spikes before they reach Lambda.
-- **Amazon CloudWatch** keeps runtime logs only (the app sends no personal data, so there is none to log).
+- **AWS Lambda** (Node.js 22 on arm64/Graviton, in Mumbai) serves the whole app through a **Function URL with response streaming**, so even the 11 MB OCR model streams efficiently. No servers to manage, it scales automatically on deadline day and costs nothing when idle.
+- **AWS IAM** least privilege: the function's role can only write its own logs.
+- **Amazon CloudWatch Logs** keeps runtime logs only (the app sends no personal data, so there is none to log).
 
 All within the AWS Free Tier. Details: [BUILD_SUMMARY.md](BUILD_SUMMARY.md).
 
@@ -54,5 +54,5 @@ All within the AWS Free Tier. Details: [BUILD_SUMMARY.md](BUILD_SUMMARY.md).
 
 ## 5. Status
 
-Working prototype deployed on AWS. 29 unit tests, 14 server/Lambda contract tests and
+Working prototype live on AWS: https://geng5xl6d2cxew3nqxl3yduwpq0ztxkk.lambda-url.ap-south-1.on.aws/ 30 unit tests, 14 server/Lambda contract tests and
 20 end-to-end browser tests (including a full privacy audit) pass.

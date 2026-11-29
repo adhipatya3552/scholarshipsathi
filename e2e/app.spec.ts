@@ -34,6 +34,8 @@ function track(page: Page) {
     seen.push({ url: u, method: r.method(), body: b, headers: h });
     if (u.startsWith('data:') || u.startsWith('blob:')) return;
     if (u.startsWith('http://localhost:') || u.startsWith('http://127.0.0.1:')) return;
+    // same origin as the app under test (e.g. the deployed AWS URL) is not external
+    if (u.startsWith(new URL(BASE).origin + '/')) return;
     external.push(u);
   });
   page.on('websocket', (ws) => sockets.push(ws.url()));

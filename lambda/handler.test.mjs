@@ -29,7 +29,7 @@ function makeRuntime() {
         });
         w.metadata = metadata;
         w._chunks = chunks;
-        w.finished = async () => {};
+        // Like the real runtime: a plain Writable with NO finished() method.
         created.push(w);
         return w;
       },
@@ -151,7 +151,9 @@ test('missing root => 404 for /index.html, 500 for SPA fallback with no index', 
       from: (_s, m) => {
         calls.push(m);
         const chunks = [];
-        return { write(c) { chunks.push(Buffer.from(c)); }, end() {}, async finished() {}, _chunks: chunks };
+        const w = new Writable({ write(c, _e, cb) { chunks.push(Buffer.from(c)); cb(); } });
+        w._chunks = chunks;
+        return w;
       },
     },
   };

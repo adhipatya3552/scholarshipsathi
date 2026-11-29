@@ -10,12 +10,14 @@
 // Verified API shape (AWS docs: response-streaming tutorial + config-rs-invoke-furls):
 //   export const handler = awslambda.streamifyResponse(async (event, responseStream, context) => {
 //     responseStream = awslambda.HttpResponseStream.from(responseStream, { statusCode, headers });
-//     responseStream.write(...); responseStream.end(); await responseStream.finished();
+//     responseStream.write(...); responseStream.end();
+//   NOTE: the real runtime's HttpResponseStream has NO finished() method (verified on
+//   nodejs22.x, ap-south-1). Wait with node:stream/promises finished(stream) instead.
 //   });
 // `awslambda` is a runtime-provided global; it does not exist locally.
 
 import { createReadStream } from 'node:fs';
-import { pipeline } from 'node:stream/promises';
+import { finished, pipeline } from 'node:stream/promises';
 import { cacheFor, mimeFor, resolveStaticRoot, routeStatic, securityHeaders } from './static.mjs';
 
 const STATIC_ROOT = resolveStaticRoot();
@@ -29,8 +31,10 @@ async function handlerImpl(event, responseStream, _context) {
       statusCode: 405,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', Allow: 'GET, HEAD' },
     });
-    s.end('Method Not Allowed');
-    await s.finished();
+    // write() then end(): end(chunk) skips the runtime's status/header prelude => 502 at the Function URL.
+    s.write(Buffer.from('Method Not Allowed'));
+    s.end();
+    await finished(s);
     return;
   }
 
@@ -46,8 +50,10 @@ async function handlerImpl(event, responseStream, _context) {
         statusCode: 500,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       });
-      s.end('index.html missing from deployment package');
-      await s.finished();
+      // write() then end(): end(chunk) skips the runtime's status/header prelude => 502 at the Function URL.
+      s.write(Buffer.from('index.html missing from deployment package'));
+      s.end();
+      await finished(s);
       return;
     }
     file = spa.file;
@@ -56,8 +62,10 @@ async function handlerImpl(event, responseStream, _context) {
       statusCode: routed.kind === 'blocked' ? 403 : 404,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });
-    s.end(routed.kind === 'blocked' ? 'Forbidden' : 'Not Found');
-    await s.finished();
+    // write() then end(): end(chunk) skips the runtime's status/header prelude => 502 at the Function URL.
+    s.write(Buffer.from(routed.kind === 'blocked' ? 'Forbidden' : 'Not Found'));
+    s.end();
+    await finished(s);
     return;
   }
 
@@ -71,7 +79,7 @@ async function handlerImpl(event, responseStream, _context) {
   });
   if (method === 'HEAD') {
     stream.end();
-    await stream.finished();
+    await finished(stream);
     return;
   }
   // Stream the file in chunks — never buffer large assets in memory.
